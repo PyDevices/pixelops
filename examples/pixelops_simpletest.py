@@ -11,14 +11,15 @@ where every pixel went.
 On the ESP32-P4 the chip's Pixel Processing Accelerator does the work.
 Everywhere else the same calls run in software, with the same results.
 
-Needs: a MicroPython firmware built with pixelops (``--modules pixelops`` or
-``all``).
+Needs: pixelops on MicroPython, built into the firmware or installed as the
+native ``.mpy``.
 
 Run it:
 
     mpremote run pixelops_simpletest.py
 
-Tested on: the MicroPython unix port, built with ``--modules all``.
+Tested on: unix MicroPython v1.29.0, with pixelops built in and as the
+native ``.mpy``.
 """
 
 import pixelops
