@@ -102,7 +102,7 @@ jobs:
             cmake -S "$probe" -B "$probe/$name" -DMODULE_DIR="$PWD/pixelops" "$@"
           }
           make_include() {
-            make -s -f "$probe/lookup.mk" USERMOD_DIR="$PWD/pixelops" include-dir
+            make -s -f "$probe/lookup.mk" USERMOD_DIR="$PWD/pixelops" "$@" include-dir
           }
 
           ln -s kit .micropython-natmod
@@ -114,6 +114,9 @@ jobs:
           configure hidden -DEXPECTED_INCLUDE="$hidden"
           actual=$(make_include)
           echo "Make kit include: $actual"
+          test "$actual" = "$hidden"
+          actual=$(make_include MODULE_API_DIR=)
+          echo "Make kit include with an empty MODULE_API_DIR: $actual"
           test "$actual" = "$hidden"
 
           rm .micropython-natmod
