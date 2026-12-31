@@ -1,11 +1,18 @@
 # pixelops on the make ports: the software path only (the PPA is the ESP32-P4's,
 # built by micropython.cmake). ppa_hw.c is the client code and, here, stubs.
 PPA_DIR := $(USERMOD_DIR)/src
-# module_api.h and module_api_head.h, which publish pixelops._api, are the natmod
-# kit's (natmod/include in PyDevices/micropython-natmod). Set MODULE_API_DIR to
-# that folder; without it they are looked for beside this module's folder.
-MODULE_API_DIR ?= $(PPA_DIR)/../..
-CFLAGS_USERMOD += -I$(MODULE_API_DIR)
+# The _api headers come from the natmod kit. Set MODULE_API_DIR to its
+# natmod/include folder if the kit is not checked out beside this module.
+PPA_API_DIR := $(MODULE_API_DIR)
+ifeq ($(origin MODULE_API_DIR),undefined)
+PPA_API_DIR := $(patsubst %/module_api.h,%,$(firstword $(wildcard \
+    $(USERMOD_DIR)/../micropython-natmod/natmod/include/module_api.h \
+    $(USERMOD_DIR)/../.micropython-natmod/natmod/include/module_api.h)))
+ifeq ($(PPA_API_DIR),)
+$(error pixelops: set MODULE_API_DIR to the kit's natmod/include or run 'git clone -b v0.2.0 https://github.com/PyDevices/micropython-natmod' beside pixelops)
+endif
+endif
+CFLAGS_USERMOD += -I$(PPA_API_DIR)
 
 CFLAGS_USERMOD += -I$(PPA_DIR)
 
