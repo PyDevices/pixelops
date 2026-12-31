@@ -62,6 +62,13 @@ jobs:
       - name: The C function table, pixelops._api
         run: mpy/ports/unix/build-standard/micropython pixelops/tests/check_api.py
 
+      - name: Build again with the kit beside pixelops and no MODULE_API_DIR
+        run: |
+          cp -r kit micropython-natmod
+          make -C mpy/ports/unix -j4 BUILD=build-sibling USER_C_MODULES="$GITHUB_WORKSPACE/pixelops"
+          mpy/ports/unix/build-sibling/micropython pixelops/tests/check_api.py
+          rm -rf micropython-natmod
+
       - name: The software path matches the model
         run: mpy/ports/unix/build-standard/micropython -X heapsize=16M pixelops/tests/test_pixelops.py
 
