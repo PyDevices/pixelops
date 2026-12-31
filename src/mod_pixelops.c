@@ -18,7 +18,6 @@
 #include "py/runtime.h"
 #include "py/objstr.h"
 
-#include "module_api.h"
 #include "ppa_mod.h"
 #include "ppa_sw.h"
 
@@ -250,6 +249,11 @@ static MP_DEFINE_CONST_FUN_OBJ_3(ppa_py_size_obj, ppa_py_size);
 #if !MICROPY_ENABLE_DYNRUNTIME
 static const MP_DEFINE_STR_OBJ(ppa_revision_obj, PPA_REVISION);
 #endif
+
+// Included after this file's own qstrs: MicroPython's qstr scan files a
+// header's qstrs under the last source file it saw, and stops with an error
+// when it has seen none yet, as in a firmware with only this user C module.
+#include "module_api.h"
 
 #if !MICROPY_ENABLE_DYNRUNTIME
 static const pixelops_api_t pixelops_api = {

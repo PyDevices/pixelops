@@ -1,4 +1,5 @@
 {
+  "version": "0.2.0",
   "description": "Pixel buffer operations as a native module for stock MicroPython",
   "stands_in_for": "pixelops",
   "native_release": {
