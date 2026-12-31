@@ -160,14 +160,14 @@ is identical).
 `ppa_mod_srm()`, `ppa_mod_used_hw()`, `ppa_mod_close()`. Each caller opens its
 own client. h264enc's colour conversion and cameraio's `capture_scaled` and
 `capture_yuy2` use it. They reach it through `pixelops._api`, a `pixelops_api_t`:
-look that up with `module_api_find()` in [`module_api.h`](https://github.com/PyDevices/micropython-natmod/blob/d931d6cc649eabf1f828e357f450aba696562671/natmod/include/module_api.h),
+look that up with `module_api_find()` in [`module_api.h`](https://github.com/PyDevices/micropython-natmod/blob/v0.2.0/natmod/include/module_api.h),
 which gives `NULL` in a firmware without pixelops.
 
 ## A native .mpy for stock MicroPython
 
 [`natmod/`](natmod) builds `pixelops.mpy` from this repository's C. It uses
 the [native module build kit](https://github.com/PyDevices/micropython-natmod),
-which the first build clones into `natmod/` at the commit `NATMOD_KIT_REF`
+which the first build clones into `natmod/` at the tag `NATMOD_KIT_REF`
 names (set `NATMOD_DIR` to use your own checkout). Point `MPY_DIR` at a
 checkout of the MicroPython release the board runs, with `mpy-cross` built,
 since a native file's format is tied to it:

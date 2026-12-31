@@ -1,5 +1,5 @@
 # pixelops from a bare clone as a user C module of stock MicroPython's unix port,
-# with the natmod kit's module_api headers at the commit natmod/Makefile pins:
+# with the natmod kit's module_api headers at the tag natmod/Makefile pins:
 # the software path against its model and the example. The ESP32-P4's PPA
 # path is tested on the board with the firmware builds in omnipython-builds.
 name: CI

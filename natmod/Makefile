@@ -11,10 +11,10 @@ MOD = pixelops
 SRC = pixelops_natmod.c ppa_sw.c ppa_hw.c
 vpath %.c ../src
 
-# The shared build kit, fetched here at the pinned commit on the first build.
+# The shared build kit, fetched here at the pinned tag on the first build.
 # It also has module_api.h, which publishes pixelops._api. NATMOD_KIT_REF takes a
 # tag or a commit. Set NATMOD_DIR to use a checkout of your own.
-NATMOD_KIT_REF ?= d931d6cc649eabf1f828e357f450aba696562671
+NATMOD_KIT_REF ?= v0.2.0
 NATMOD_DIR ?= $(CURDIR)/.natmod-$(NATMOD_KIT_REF)/natmod
 NATMOD_BINDINGS = ../src/mod_pixelops.c
 NATMOD_BINDING_OBJ = pixelops_natmod.o
