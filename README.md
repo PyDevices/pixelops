@@ -1,28 +1,59 @@
-# pixelops — scale, rotate, convert and fill pixel buffers
+![A 4x2 picture of eight colours, and the same picture doubled and turned a quarter turn](assets/turned.png)
 
-`import pixelops` reshapes pictures in memory. It can scale, rotate, mirror,
-crop, change the pixel format, fill a block and blend two pictures. On the
-ESP32-P4 the chip's Pixel Processing Accelerator does the work, 6 to 30 times
-faster than the CPU. Everywhere else, desktop included, the same calls
-run in portable C, so a program that uses `pixelops` runs anywhere.
+# pixelops
+
+pixelops is the part of OmniPython that scales, rotates, mirrors, crops,
+converts, fills and blends pictures in memory, on MicroPython-compatible
+boards. On the ESP32-P4 the chip's Pixel Processing Accelerator (PPA) does the
+work, 6 to 30 times faster than the CPU. Everywhere else the same calls run in
+portable C.
+
+OmniPython firmware has pixelops built in. On stock MicroPython 1.29:
+
+```python
+import omip
+omip.install("pixelops")
+```
+
+`omip` installs the native `.mpy` that fits your board. Run
+`mip.install("github:PyDevices/omnipython/lib/omip.py")` once to put it on the
+board. Plain `mip` can't choose a native file.
 
 ```python
 import pixelops
-pixelops.srm(cam, 320, 240, fb, 1280, 720)                   # scale to fill
-pixelops.srm(src, w, h, dst, h, w, rotate=90)                # a quarter turn
-pixelops.convert(rgb, w, h, yuy2, pixelops.RGB565, pixelops.YUY2)      # same size, new format
-pixelops.fill(fb, 1280, 720, 0xFF8000, x=10, y=10, w=100, h=50)
-pixelops.blend(bg, fg, out, w, h, 128)                       # fg over bg, half and half
+
+# A 4x2 picture in RGB565: red, green, blue, white over yellow, cyan, magenta, black.
+colors = (0xF800, 0x07E0, 0x001F, 0xFFFF, 0xFFE0, 0x07FF, 0xF81F, 0x0000)
+src = b"".join(c.to_bytes(2, "little") for c in colors)
+
+# Double its size, then turn it a quarter turn counter-clockwise.
+big = bytearray(pixelops.size(pixelops.RGB565, 8, 4))
+pixelops.srm(src, 4, 2, big, 8, 4)
+turned = bytearray(pixelops.size(pixelops.RGB565, 4, 8))
+on_ppa = pixelops.srm(big, 8, 4, turned, 4, 8, rotate=90)
+print("on the PPA" if on_ppa else "in software", len(turned), "bytes")
+# One value for each 2x2 block of the turned picture.
+for y in range(0, 8, 2):
+    print(" ".join("%04X" % int.from_bytes(turned[(y * 4 + x) * 2:][:2], "little") for x in (0, 2)))
 ```
+
+```text
+in software 64 bytes
+FFFF 0000
+001F F81F
+07E0 07FF
+F800 FFE0
+```
+
+The picture at the top of this page is the 4x2 picture and the turned one.
+
+[API](#api) · [Examples](examples/) · [Roadmap](ROADMAP.md)
 
 At 1280x720 on the P4, a scale from 320x240 takes 11 ms on the PPA against
 176 ms in software. A quarter turn takes 32 ms against 1050 ms, an RGB565 to
 YUV 4:2:0 conversion 32 ms against 199 ms, and a fill 7 ms.
-
-`--modules all` includes it; name it with `--modules pixelops` otherwise. The
-software path builds on every port; the PPA is used only on the ESP32-P4.
-
-[`examples/pixelops_simpletest.py`](examples/pixelops_simpletest.py) scales and turns a tiny picture and prints where each pixel went.
+[`examples/pixelops_simpletest.py`](examples/pixelops_simpletest.py) scales
+and turns a tiny picture and prints where each pixel went.
 
 ## API
 
@@ -129,32 +160,67 @@ is identical).
 `ppa_mod_srm()`, `ppa_mod_used_hw()`, `ppa_mod_close()`. Each caller opens its
 own client. h264enc's colour conversion and cameraio's `capture_scaled` and
 `capture_yuy2` use it. They reach it through `pixelops._api`, a `pixelops_api_t`:
-look that up with `module_api_find()` in [`module_api.h`](../module_api.h),
+look that up with `module_api_find()` in [`module_api.h`](https://github.com/PyDevices/micropython-natmod/blob/d931d6cc649eabf1f828e357f450aba696562671/natmod/include/module_api.h),
 which gives `NULL` in a firmware without pixelops.
 
-## Native `.mpy`
+## A native .mpy for stock MicroPython
 
-Build pixelops for stock MicroPython v1.29.0 without rebuilding firmware:
+[`natmod/`](natmod) builds `pixelops.mpy` from this repository's C. It uses
+the [native module build kit](https://github.com/PyDevices/micropython-natmod),
+which the first build clones into `natmod/` at the commit `NATMOD_KIT_REF`
+names (set `NATMOD_DIR` to use your own checkout). Point `MPY_DIR` at a
+checkout of the MicroPython release the board runs, with `mpy-cross` built,
+since a native file's format is tied to it:
 
 ```bash
-make -C modules/pixelops/natmod MPY_DIR=/path/to/micropython ARCH=x64
+git clone --branch v1.29.0 https://github.com/micropython/micropython
+make -C micropython/mpy-cross
+make -C natmod MPY_DIR="$PWD/micropython" ARCH=xtensawin
 ```
 
-The native module uses the software paths. `HARDWARE` is false, and `fill`,
-`blend` and `hardware=True` raise `OSError`. The firmware C API is unavailable.
-Install the file as `pixelops.mpy` on `sys.path`; a package folder or `.py`
-of the same name takes precedence.
+Copy `natmod/pixelops.mpy` onto the board as `/lib/pixelops.mpy`.
 
-| `ARCH` | Chips | Size (bytes) | Toolchain |
-|---|---|---|---|
-| `x64` | Linux/macOS x86-64 unix port | 9317 | host `gcc` |
-| `xtensawin` | ESP32, ESP32-S2, ESP32-S3 | 7743 | `xtensa-esp-elf-gcc` |
-| `rv32imc` | ESP32-C3, ESP32-C6, RP2350 (RISC-V) | 9003 | `riscv64-unknown-elf-gcc` |
-| `armv6m` | RP2040 | 8299 | `arm-none-eabi-gcc` |
-| `armv7emsp` | STM32F4/F7/H7, nRF52, RP2350 (Arm) | 7683 | `arm-none-eabi-gcc` |
+| `ARCH` | Chips | Size |
+|---|---|---|
+| `xtensawin` | ESP32, ESP32-S3 | 7.6 KB |
+| `rv32imc` | ESP32-C3, ESP32-C6, ESP32-P4 | 8.9 KB |
+| `armv6m` | RP2040 | 8.2 KB |
+| `armv7emsp` | RP2350, STM32 | 7.6 KB |
+| `x64` | the unix port on a PC | 9.3 KB |
 
-When publishing a `pixelops-vX.Y.Z` release, untick **Set as latest** so
-firmware releases remain the latest release.
+The build needs pyelftools and `ar` in the Python that Make runs, and that
+architecture's GCC on `PATH`: Espressif's `xtensa-esp-elf` for `xtensawin`,
+`riscv64-unknown-elf-gcc` with picolibc for `rv32imc`, and `arm-none-eabi-gcc`
+with newlib for `armv6m` and `armv7emsp`.
+
+The native file uses the software paths, even on a P4: `HARDWARE` is false,
+and `fill`, `blend` and `hardware=True` raise `OSError`. It leaves out
+`pixelops._api`, which only firmware modules use. On MicroPython a package
+folder, or a `.py`, wins over a `.mpy` of the same name in the same folder.
+
+## Build it into firmware
+
+pixelops is a MicroPython user C module, and this repository is its folder. It
+publishes `pixelops._api` through two headers from the
+[native module build kit](https://github.com/PyDevices/micropython-natmod),
+`module_api.h` and `module_api_head.h` in its `natmod/include` folder. Clone
+both, then name pixelops in `USER_C_MODULES` and the kit's headers in
+`MODULE_API_DIR`:
+
+```bash
+git clone https://github.com/PyDevices/pixelops
+git init kit
+git -C kit fetch --depth 1 https://github.com/PyDevices/micropython-natmod \
+    "$(sed -n 's/^NATMOD_KIT_REF ?= //p' pixelops/natmod/Makefile)"
+git -C kit checkout FETCH_HEAD
+make -C micropython/ports/unix submodules
+make -C micropython/ports/unix USER_C_MODULES="$PWD/pixelops" \
+    MODULE_API_DIR="$PWD/kit/natmod/include"
+```
+
+The ports that build with CMake, such as `rp2` and `esp32`, take the same two
+settings. Without `MODULE_API_DIR`, the headers are looked for in the folder
+that holds `pixelops`. The PPA is used only in an ESP32-P4 build.
 
 ## Tests
 
@@ -163,5 +229,7 @@ a Python model of each operation. On a P4 it adds the PPA against the software
 path, the PPA's refusals, and the timings above.
 
 ```bash
-builds/unix/standard/micropython -X heapsize=16M modules/pixelops/tests/test_pixelops.py
+micropython -X heapsize=16M tests/test_pixelops.py
 ```
+
+OmniPython is made by [PyDevices](https://pydevices.com).
