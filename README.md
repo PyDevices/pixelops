@@ -211,7 +211,9 @@ the kit beside pixelops, then put pixelops in `USER_C_MODULES`.
 
 ```bash
 git clone https://github.com/PyDevices/pixelops
-git clone -b v0.2.0 https://github.com/PyDevices/micropython-natmod
+kit_ref=$(sed -n 's/^NATMOD_KIT_REF ?= //p' pixelops/natmod/Makefile)
+git clone https://github.com/PyDevices/micropython-natmod
+git -C micropython-natmod checkout "$kit_ref"
 make -C micropython/ports/unix submodules
 make -C micropython/ports/unix USER_C_MODULES="$PWD/pixelops"
 ```

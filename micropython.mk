@@ -4,12 +4,14 @@ PPA_DIR := $(USERMOD_DIR)/src
 # The _api headers come from the natmod kit. Set MODULE_API_DIR to its
 # natmod/include folder if the kit is not checked out beside this module.
 PPA_API_DIR := $(MODULE_API_DIR)
-ifeq ($(origin MODULE_API_DIR),undefined)
+ifeq ($(strip $(MODULE_API_DIR)),)
 PPA_API_DIR := $(patsubst %/module_api.h,%,$(firstword $(wildcard \
     $(USERMOD_DIR)/../micropython-natmod/natmod/include/module_api.h \
     $(USERMOD_DIR)/../.micropython-natmod/natmod/include/module_api.h)))
 ifeq ($(PPA_API_DIR),)
-$(error pixelops: set MODULE_API_DIR to the kit's natmod/include or run 'git clone -b v0.2.0 https://github.com/PyDevices/micropython-natmod' beside pixelops)
+$(error pixelops: set MODULE_API_DIR to the kit's natmod/include or clone the kit beside pixelops. \
+    Run 'git clone https://github.com/PyDevices/micropython-natmod' and \
+    check out NATMOD_KIT_REF from natmod/Makefile)
 endif
 endif
 CFLAGS_USERMOD += -I$(PPA_API_DIR)

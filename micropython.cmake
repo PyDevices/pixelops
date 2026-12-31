@@ -30,8 +30,9 @@ else()
     endforeach()
     if(NOT PPA_API_DIR)
         message(FATAL_ERROR
-            "pixelops: set MODULE_API_DIR to the kit's natmod/include or run "
-            "'git clone -b v0.2.0 https://github.com/PyDevices/micropython-natmod' beside pixelops")
+            "pixelops: set MODULE_API_DIR to the kit's natmod/include or clone the kit beside pixelops.\n"
+            "  git clone https://github.com/PyDevices/micropython-natmod\n"
+            "Check out NATMOD_KIT_REF from natmod/Makefile.")
     endif()
 endif()
 
