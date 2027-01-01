@@ -163,7 +163,7 @@ is identical).
 `ppa_mod_srm()`, `ppa_mod_used_hw()`, `ppa_mod_close()`. Each caller opens its
 own client. h264enc's colour conversion and cameraio's `capture_scaled` and
 `capture_yuy2` use it. They reach it through `pixelops._api`, a `pixelops_api_t`:
-look that up with `module_api_find()` in [`module_api.h`](https://github.com/PyDevices/micropython-natmod/blob/v0.2.0/natmod/include/module_api.h),
+look that up with `module_api_find()` in [`module_api.h`](https://github.com/PyDevices/micropython-natmod/blob/v0.2.1/natmod/include/module_api.h),
 which gives `NULL` in a firmware without pixelops.
 
 ## A native .mpy for stock MicroPython
